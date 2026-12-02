@@ -1,0 +1,2 @@
+boxes:
+  guidellm: ./bench.yaml

@@ -1,0 +1,54 @@
+hw:
+  cpus: 4
+  mem_mib: 4096
+  rootfs_mib: 8192
+
+volumes:
+  - name: hf_cache
+    guest: /opt/hf
+    size_mib: 1024
+
+env:
+  # GuideLLM target base; it appends /v1/chat/completions.
+  OPENAI_BASE_URL: https://opencode.ai/inference/go/openai
+  OPENAI_API_KEY: ""
+  OPENAI_MODEL: hy4-flash
+  GUIDELLM_STREAMS: 2,4,8
+  GUIDELLM_REQUESTS: "16"
+  GUIDELLM_OUTPUT_TOKENS: "128"
+  # GuideLLM's --warmup-percent takes a fraction: 0.1 = 10%.
+  GUIDELLM_WARMUP: "0.1"
+  GUIDELLM_PROCESSOR: /opt/hf/gpt2
+  GUIDELLM__PREFERRED_ROUTE: chat_completions
+  # GuideLLM 0.3.1 logs full request headers/payload at ERROR; keep it quiet.
+  GUIDELLM__LOGGING__CONSOLE_LOG_LEVEL: CRITICAL
+  HF_HOME: /opt/hf
+
+network:
+  mode: allowlist
+  allow:
+    - dl-cdn.alpinelinux.org:443    # setup: python3, pip
+    - pypi.org:443                  # setup: guidellm
+    - files.pythonhosted.org:443
+    - huggingface.co:443            # setup: GPT-2 tokenizer
+    - cdn-lfs.huggingface.co:443
+    - cdn-lfs-us-1.huggingface.co:443
+    - opencode.ai:443               # the endpoint
+
+setup:
+  run:
+    - apk add --no-cache python3 py3-pip ca-certificates
+    # pip resolves 0.3.1 on musl; newer releases require PyTorch.
+    - pip install --break-system-packages --no-cache-dir guidellm
+    - mkdir -p /results /opt/hf && chmod 777 /results /opt/hf
+    - HF_HOME=/opt/hf python3 -c 'from transformers import AutoTokenizer; AutoTokenizer.from_pretrained("gpt2").save_pretrained("/opt/hf/gpt2")'
+    - chmod -R 777 /opt/hf/gpt2
+    - HF_HOME=/opt/hf HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python3 -c 'from transformers import AutoTokenizer; AutoTokenizer.from_pretrained("/opt/hf/gpt2")'
+
+workload:
+  run: exec sh /opt/bench/entrypoint.sh
+  workdir: /home/terri
+  mounts:
+    - host: ./box
+      guest: /opt/bench
+      readonly: true
