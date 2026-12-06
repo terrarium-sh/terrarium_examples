@@ -24,18 +24,16 @@ env:
   GUIDELLM__LOGGING__CONSOLE_LOG_LEVEL: CRITICAL
   HF_HOME: /opt/hf
 
-network:
-  mode: allowlist
-  allow:
-    - dl-cdn.alpinelinux.org:443    # setup: python3, pip
-    - pypi.org:443                  # setup: guidellm
-    - files.pythonhosted.org:443
-    - huggingface.co:443            # setup: GPT-2 tokenizer
-    - cdn-lfs.huggingface.co:443
-    - cdn-lfs-us-1.huggingface.co:443
-    - opencode.ai:443               # the endpoint
-
 setup:
+  network:
+    mode: allowlist
+    allow:
+      - cdn.alpinelinux.org:443    # python3, pip
+      - pypi.org:443               # guidellm
+      - files.pythonhosted.org:443
+      - huggingface.co:443         # GPT-2 tokenizer
+      - cdn-lfs.huggingface.co:443
+      - cdn-lfs-us-1.huggingface.co:443
   run:
     - apk add --no-cache python3 py3-pip ca-certificates
     # pip resolves 0.3.1 on musl; newer releases require PyTorch.
@@ -46,9 +44,11 @@ setup:
     - HF_HOME=/opt/hf HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python3 -c 'from transformers import AutoTokenizer; AutoTokenizer.from_pretrained("/opt/hf/gpt2")'
 
 workload:
+  network:
+    mode: allowlist
+    allow:
+      - opencode.ai:443               # the endpoint
   run: exec sh /opt/bench/entrypoint.sh
   workdir: /home/terri
   mounts:
-    - host: ./box
-      guest: /opt/bench
-      readonly: true
+    - ./box:/opt/bench:ro

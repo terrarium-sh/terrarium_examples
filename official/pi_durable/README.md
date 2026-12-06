@@ -13,8 +13,8 @@ keeps everything in one SQLite file. The box gets:
 
 - **no host files** except `app/`, which is read-only. The agent can read its
   own code but not change it.
-- **three network destinations**: the model API (OpenCode Go at
-  `opencode.ai`), plus the Alpine and npm registries that setup needs.
+- **three network destinations, split by phase**: the model API (OpenCode Go at
+  `opencode.ai`), plus the Alpine and npm registries that setup alone can reach.
 - **its own disk.** The conversation database (`/data/agent.sqlite`) and the
   agent's workspace (`/data/work`) live on the `data` volume, which survives
   restarts and `setup --rebuild`.
@@ -70,7 +70,7 @@ restart the box (`terra pi_durable stop`, then `terra`). No rebuild needed.
   on OpenCode Go.
 - **Another OpenAI-compatible API** (OpenAI, OpenRouter, a vLLM or Ollama
   server, ...): set `OPENAI_BASE_URL`, `OPENAI_API_KEY` and `AGENT_MODEL` in
-  `.env`, and replace `opencode.ai:443` in `network.allow` with its host. For
+  `.env`, and replace `opencode.ai:443` in `workload.network.allow` with its host. For
   example `OPENAI_BASE_URL=https://openrouter.ai/api/v1` needs
   `openrouter.ai:443`.
 - **More tools:** add `defineTool()`s to the `assistant` extension. See the

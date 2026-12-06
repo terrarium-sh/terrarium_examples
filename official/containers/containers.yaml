@@ -1,26 +1,36 @@
+vars:
+  # The image setup pulls and the workload runs; change it here.
+  image: docker.io/library/nginx:alpine
+  # Registry hosts, allowed to setup (the pull above) and the workload (`podman run` of more images).
+  registry:
+    - registry-1.docker.io:443 # Docker Hub
+    - auth.docker.io:443
+    - production.cloudflare.docker.com:443 # Docker Hub image layers, from either CDN
+    - production.cloudfront.docker.com:443
+
 hw:
   cpus: 2
   mem_mib: 2048
   rootfs_mib: 4096
 
-network:
-  mode: allowlist
-  allow:
-    - dl-cdn.alpinelinux.org:443 # setup: Alpine packages
-    - registry-1.docker.io:443 # Docker Hub
-    - auth.docker.io:443
-    - production.cloudflare.docker.com:443 # Docker Hub image layers, from either CDN
-    - production.cloudfront.docker.com:443
-  ports:
-    - "8080:80" # http://127.0.0.1:8080
-
 setup:
+  network:
+    mode: allowlist
+    allow:
+      - cdn.alpinelinux.org:443 # Alpine packages
+      - ${{ ...registry }}
   run:
     - apk add --no-cache podman
     # The guest kernel lacks the NAT target Podman's bridge network needs; share the box's network instead.
     - mkdir -p /etc/containers/containers.conf.d && printf '[containers]\nnetns = "host"\n' > /etc/containers/containers.conf.d/host-network.conf
-    - podman pull docker.io/library/nginx:alpine
+    - podman pull ${{ image }}
 
 workload:
+  network:
+    mode: allowlist
+    allow:
+      - ${{ ...registry }}
+    ports:
+      - "8080:80" # http://127.0.0.1:8080
   sudo: [podman]
-  run: exec sudo podman run --rm --replace --name app docker.io/library/nginx:alpine
+  run: exec sudo podman run --rm --replace --name app ${{ image }}

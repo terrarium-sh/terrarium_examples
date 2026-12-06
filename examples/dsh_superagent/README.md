@@ -21,9 +21,9 @@ machine of its own instead:
   the key.
 - **No host files**, except `box/` (the start script and the profile patch),
   which is read-only.
-- **Six network destinations**: the model (`opencode.ai`), GitHub (`github.com`,
-  `api.github.com`, `objects.githubusercontent.com`), and the Alpine and npm
-  registries that setup needs.
+- **Six network destinations, split by phase**: the model (`opencode.ai`),
+  GitHub (`github.com`, `api.github.com`, `objects.githubusercontent.com`),
+  and the Alpine and npm registries that setup alone can reach.
 - **Its own disk.** The `home` volume at `/home/terri` holds the DSH profile,
   the database, the Ticket directories, the agent's GitHub sign-in and your
   repository clone. It survives restarts and `setup --rebuild`.
@@ -135,7 +135,7 @@ terra dsh_superagent stop && terra -d
   per role.
 - **Another provider:** add its route under `llm-pi-ai` (see the
   [pi-ai adapter README](https://www.npmjs.com/package/@deepseek-ai/dsh-llm-pi-ai)),
-  put its key in `.env`, and allow its host in `network.allow`.
+  put its key in `.env`, and allow its host in `workload.network.allow`.
 
 ## Day to day
 
@@ -158,7 +158,8 @@ A database migrated by a newer version can't be opened by an older one.
   GitHub token and your OpenCode key in reach. The box is the sandbox. The
   allowlist keeps it off the rest of the internet, which also means no
   installs from other registries. If your repository's tests need npm, PyPI or
-  another registry, allow its hosts in `dsh_superagent.yaml`.
+  another registry, allow its hosts in `workload.network.allow` in
+  `dsh_superagent.yaml`.
 - **The web search tool doesn't work.** DSH's Web profile searches through
   DeepSeek's own API, which this box neither allows nor has a key for.
 - **No Feishu.** Enable `dsh-superagent-feishu` in the profile patch, install

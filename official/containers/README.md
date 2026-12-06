@@ -6,8 +6,9 @@ the box's workload. The recipe is [`containers.yaml`](./containers.yaml), and th
 example image is `nginx:alpine`, served at `http://127.0.0.1:8080`.
 
 The box gets 2 CPUs, 2 GiB of memory and a 4 GiB root filesystem, and no host
-files. It can reach Docker Hub and the Alpine package mirror, and nothing else.
-Setup installs Podman and pulls the image, so the first start doesn't have to.
+files. Setup can reach Docker Hub and the Alpine package mirror, and nothing
+else; the running box keeps only Docker Hub, for pulling more images. Setup
+installs Podman and pulls the example image, so the first start doesn't have to.
 
 ## Set it up
 
@@ -25,12 +26,13 @@ curl http://127.0.0.1:8080      # nginx answers
 
 Edit [`containers.yaml`](./containers.yaml):
 
-1. Replace `docker.io/library/nginx:alpine` in `setup.run` and in
-   `workload.run`.
-2. Set `network.ports` to the port the image listens on, e.g. `"8080:3000"`.
+1. Set `vars.image` to the image you want, e.g.
+   `docker.io/library/redis:alpine`.
+2. Set `workload.network.ports` to the port the image listens on, e.g. `"8080:3000"`.
 3. Add any `podman run` flags the image needs to `workload.run` before the
    image name, e.g. `-e KEY=value` or `-v /data:/data`.
-4. For a registry other than Docker Hub, allow its hosts in `network.allow`.
+4. For a registry other than Docker Hub, add its hosts to `vars.registry`;
+   setup and the workload both get them.
    For example, GitHub's registry needs `ghcr.io:443` and
    `pkg-containers.githubusercontent.com:443`. Run `terra containers logs` to see
    which hosts were refused.
@@ -53,7 +55,7 @@ Then run `terra containers stop && terra ./containers.yaml setup`. The changed
 - **Containers share the box's network.** The guest kernel lacks the NAT
   support that Podman's bridge network needs, so the recipe sets
   `netns = "host"`. Two containers can't listen on the same port, and
-  `podman run -p` has no effect. Publish ports with `network.ports` instead.
+  `podman run -p` has no effect. Publish ports with `workload.network.ports` instead.
 - **No container resource limits.** No cgroup controllers are delegated inside
   the box, so `--memory` and `--cpus` don't work. Size the box with `hw` instead.
 - **Containers run as root in the box.** The box is the security boundary, not

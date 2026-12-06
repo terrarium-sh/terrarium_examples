@@ -11,19 +11,13 @@ volumes:
 
 env_file: .env
 
-network:
-  mode: allowlist
-  allow:
-    - dl-cdn.alpinelinux.org:443 # setup: Alpine packages
-    - registry.npmjs.org:443 # setup: dsh, pnpm and the bundle's dependencies
-    - github.com:443 # setup: the bundle; then git and gh-agent sign-in
-    - api.github.com:443 # gh-agent: notifications, comments, pull requests
-    - objects.githubusercontent.com:443 # git-lfs and attachments
-    - opencode.ai:443 # the model: OpenCode Go (opencode-go/deepseek-v4.1-flash)
-  ports:
-    - "3082" # panel at http://127.0.0.1:3082
-
 setup:
+  network:
+    mode: allowlist
+    allow:
+      - cdn.alpinelinux.org:443 # Alpine packages
+      - registry.npmjs.org:443 # dsh, pnpm and the bundle's dependencies
+      - github.com:443 # the bundle
   run:
     - apk add --no-cache bash ca-certificates curl git git-lfs github-cli jq nodejs npm socat
     # npm caches DNS for 5 minutes but terra honors a lookup for 60 s; keep renewing it, and retry on a refused address.
@@ -36,12 +30,19 @@ setup:
     - printf '#!/bin/sh\nGH_CONFIG_DIR="$HOME/.config/gh-agent" exec gh "$@"\n' > /usr/local/bin/gh-agent && chmod +x /usr/local/bin/gh-agent
 
 workload:
+  network:
+    mode: allowlist
+    allow:
+      - github.com:443 # git and gh-agent sign-in
+      - api.github.com:443 # gh-agent: notifications, comments, pull requests
+      - objects.githubusercontent.com:443 # git-lfs and attachments
+      - opencode.ai:443 # the model: OpenCode Go (opencode-go/deepseek-v4.1-flash)
+    ports:
+      - "3082" # panel at http://127.0.0.1:3082
   run: exec sh /opt/box/start.sh
   workdir: /opt/dsh-superagent
   mounts:
     # The start script and the profile patch, read-only: the agent can read them but not rewrite them.
-    - host: ./box
-      guest: /opt/box
-      readonly: true
+    - ./box:/opt/box:ro
   on_start:
     - chown terri:terri /home/terri

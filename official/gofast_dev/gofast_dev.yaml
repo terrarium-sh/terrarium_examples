@@ -9,17 +9,17 @@ env:
   # gof is installed to /opt/go/bin; your own Go cache stays in ~/go.
   PATH: /opt/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-network:
-  mode: unrestricted-public
-
 setup:
+  network:
+    mode: unrestricted-public
   run:
     - apk add --no-cache bash ca-certificates curl git go make nodejs npm
     - GOPATH=/opt/go GOTOOLCHAIN=auto go install github.com/gofast-live/gofast-cli/v2/cmd/gof@latest
 
 workload:
+  network:
+    mode: unrestricted-public
   run: exec bash
   workdir: /work
   mounts:
-    - host: .
-      guest: /work
+    - .:/work:rw
