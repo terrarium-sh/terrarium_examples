@@ -1,0 +1,63 @@
+vars:
+  # The host folder of projects, mounted at /projects. Relative to this folder, or absolute.
+  projects: ../projects
+  # oh-my-pi's standalone musl build (the npm package needs Bun and glibc). Bump all three together.
+  omp_version: 19.4.9
+  omp_url: https://dl.stencil.so/builds/omp/20261208-032528-67e3ac1/omp-linux-musl-x64
+  omp_sha256: 96730d8be72c5493cedf4446288fb591f27db9cedebb6b5d09000e75b92483da
+
+hw:
+  cpus: 4
+  mem_mib: 8192
+  rootfs_mib: 8192
+
+volumes:
+  # omp's sessions and sign-ins (~/.omp), shell history. Survives `setup --rebuild`.
+  - name: home
+    guest: /home/terri
+    size_mib: 8192
+
+env_file: .env
+env:
+  # Read-only settings overlay: it outranks omp's own config files, so nothing in the box can loosen it.
+  PI_CONFIG_FILES: /etc/omp/config.yml
+
+setup:
+  network:
+    mode: allowlist
+    allow:
+      - cdn.alpinelinux.org:443 # Alpine packages
+      - dl.stencil.so:443 # the omp binary
+  run:
+    - env -u OPENCODE_API_KEY -u ANTHROPIC_OAUTH_TOKEN apk add --no-cache bash ca-certificates curl git github-cli jq libgcc libstdc++ nodejs npm python3 ripgrep tmux
+    # Exactly the pinned build: the checksum fails setup on any other file.
+    - curl -fsSL -o /usr/local/bin/omp "${{ omp_url }}" && echo "${{ omp_sha256 }}  /usr/local/bin/omp" | sha256sum -c - && chmod 755 /usr/local/bin/omp
+    - env -u PI_CONFIG_FILES -u OPENCODE_API_KEY -u ANTHROPIC_OAUTH_TOKEN /usr/local/bin/omp --version
+
+workload:
+  network:
+    mode: allowlist
+    allow:
+      - opencode.ai:443 # OpenCode Go: every model in omp/config.yml
+      - api.anthropic.com:443 # optional: a Claude subscription for Opus reviews
+      - platform.claude.com:443 # optional: Claude sign-in refresh
+      - auth.openai.com:443 # ChatGPT sign-in, if you use Codex models
+      - chatgpt.com:443 # Codex models
+      - github.com:443 # git
+      - api.github.com:443 # gh
+      - registry.npmjs.org:443 # npm installs in your projects
+    ports:
+      - "18080" # a dev server in the box, at http://127.0.0.1:18080 on your machine (change it if another box uses it)
+  # One tmux session that outlives your terminal: a window per project.
+  run: exec tmux new-session -A -s main -c /projects
+  workdir: /projects
+  mounts:
+    - "${{ projects }}:/projects:rw"
+    # Settings, box rules and skills, read-only: edit them on the host.
+    - ./omp:/etc/omp:ro
+  on_start:
+    - chown terri:terri /home/terri
+    - install -d -o terri -g terri /home/terri/.omp /home/terri/.omp/agent
+    # A sticky rule: every request carries it, subagents included, and compaction can't drop it.
+    - ln -sfn /etc/omp/RULES.md /home/terri/.omp/agent/RULES.md
+    - ln -sfn /etc/omp/skills /home/terri/.omp/agent/skills

@@ -1,0 +1,50 @@
+vars:
+  # env_file reaches setup too: package installs never see the credentials.
+  no_secrets: env -u DISCORD_TOKEN -u OPENCODE_API_KEY
+
+hw:
+  cpus: 2
+  mem_mib: 2048
+  rootfs_mib: 4096
+
+volumes:
+  # The docs clone and the channel pause list. Survives `setup --rebuild`.
+  - name: state
+    guest: /var/lib/bot
+    size_mib: 2048
+
+env_file: .env
+env:
+  STATE_DIR: /var/lib/bot
+  NODE_ENV: production
+
+setup:
+  network:
+    mode: allowlist
+    allow:
+      - cdn.alpinelinux.org:443 # Alpine packages
+      - registry.npmjs.org:443 # the bot's dependencies, from package-lock.json
+  mounts:
+    - ./app:/mnt/app:ro
+  run:
+    - ${{ no_secrets }} apk add --no-cache ca-certificates git nodejs npm ripgrep
+    - mkdir -p /opt/bot && cp /mnt/app/package.json /mnt/app/package-lock.json /opt/bot/
+    # Exactly the locked versions, and no install scripts.
+    - cd /opt/bot && ${{ no_secrets }} npm ci --omit=dev --ignore-scripts
+
+workload:
+  network:
+    mode: allowlist
+    allow:
+      - discord.com:443 # the bot API
+      - gateway.discord.gg:443 # the bot's live connection
+      - "*.discord.gg:443" # the regional gateway Discord resumes on
+      - opencode.ai:443 # the model: OpenCode Go
+      - github.com:443 # the docs repository (add your git host if it lives elsewhere)
+  run: exec node /opt/bot/app/bot.mjs
+  workdir: /opt/bot
+  mounts:
+    # The bot's code and prompt, read-only: nothing in the box can rewrite them.
+    - ./app:/opt/bot/app:ro
+  on_start:
+    - chown terri:terri /var/lib/bot

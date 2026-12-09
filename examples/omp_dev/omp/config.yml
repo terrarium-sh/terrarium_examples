@@ -1,0 +1,28 @@
+# oh-my-pi settings for the box (PI_CONFIG_FILES). Keys: https://github.com/can1357/oh-my-pi/blob/main/docs/settings.md
+
+# Which model does what. omp's bundled agents pick a role: `scout` runs on smol, `reviewer` on slow.
+modelRoles:
+  # You, task subagents, and everything that writes code.
+  default: opencode-go/deepseek-v4.1-flash:high
+  # Scouting and small side work. Half the price; as good on short read-only questions, weaker on long or writing work.
+  smol: opencode-go/hy4-flash
+  # Reviews, on another model family than the code's author: Claude, through the same OpenCode Go key.
+  # With a Claude subscription (`omp login anthropic`), anthropic/claude-opus-5-5:high reviews better; add plan: "@slow".
+  slow: opencode-go/claude-haiku-5-5:high
+  commit: "@smol"
+
+# The box allows only the hosts in its recipe: switch off what would call others.
+startup:
+  checkUpdate: false # the recipe pins the version
+update:
+  auto: false
+dev:
+  autoqa: false # no reports to qa.omp.sh
+providers:
+  webKeyless: false # no keyless search and reader services
+web_search:
+  enabled: false
+fetch:
+  enabled: false
+browser:
+  enabled: false # its engine downloads from a host the box can't reach
