@@ -1,0 +1,70 @@
+#!/bin/sh
+# Root's half of the box, mirroring the image's s6 services (/etc/s6-overlay in the image):
+#
+#   openbot-box start            workload.on_start: the database, and this boot's shared tokens
+#   openbot-box stop             workload.pre_stop: stop the database cleanly
+#   openbot-box computer         daemon: the Bots' browser and shell, as pwuser
+#   openbot-box engine PROVIDER MODEL   daemon: the LangGraph engine new Bots run on, as engineuser
+#
+# The server itself runs as terri, the workload. Each process gets only the secrets it needs, so a
+# Bot's shell (pwuser) can read neither the model key nor the database password.
+set -eu
+data=/var/lib/openbot
+pg=$data/postgres
+run=/run/openbot
+
+case ${1-} in
+start)
+  umask 077
+  install -d -m 0755 "$run"
+  install -d -o postgres -g postgres -m 0700 "$pg"
+  install -d -o pwuser -g pwuser -m 0700 "$data/workspace" "$data/profiles"
+  if [ ! -s "$pg/data/PG_VERSION" ]; then
+    # The password lives beside the cluster, readable by postgres alone.
+    od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > "$pg/password"
+    chown postgres:postgres "$pg/password"
+    su-exec postgres initdb -D "$pg/data" -A scram-sha-256 -U openbot --pwfile="$pg/password" > /dev/null
+  fi
+  # The box just booted, so no postgres runs: a pid file is left from a hard stop, and its pid may now
+  # be another process's, which would keep postgres from starting.
+  rm -f "$pg/data/postmaster.pid"
+  # Loopback TCP only, as in the image: no Unix socket.
+  su-exec postgres pg_ctl -D "$pg/data" -l "$pg/log" -o "-c listen_addresses=127.0.0.1 -c unix_socket_directories=''" -w start > /dev/null ||
+    { tail -n 20 "$pg/log" >&2 && exit 1; }
+  export PGPASSWORD="$(cat "$pg/password")"
+  [ "$(psql -h 127.0.0.1 -U openbot -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'openbot'")" = 1 ] ||
+    createdb -h 127.0.0.1 -U openbot openbot
+
+  t() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
+  printf 'COMPUTER_TOKEN=%s\nMANAGED_AGENT_TOKEN=%s\nMODEL_GATEWAY_TOKEN=%s\nAGENT_TOOL_TOKEN=%s\n' "$(t)" "$(t)" "$(t)" "$(t)" > "$run/tokens"
+  { cat "$run/tokens" && echo "DATABASE_URL=postgres://openbot:$PGPASSWORD@127.0.0.1:5432/openbot"; } > "$run/server.env"
+  chown terri:terri "$run/server.env"
+  ;;
+stop)
+  su-exec postgres pg_ctl -D "$pg/data" -m fast -w stop > /dev/null || true
+  ;;
+computer)
+  . "$run/tokens"
+  # The token is in env's arguments for a moment; end anything a Bot left running first, as the image does.
+  su-exec pwuser kill -KILL -1 2> /dev/null || true
+  exec su-exec pwuser env -i PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 HOME=/home/pwuser \
+    PORT=4100 WORKSPACE_DIR="$data/workspace" PROFILES_DIR="$data/profiles" \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright COMPUTER_TOKEN="$COMPUTER_TOKEN" \
+    /app/bin/openbot-computer
+  ;;
+engine)
+  . "$run/tokens"
+  gateway=http://127.0.0.1:3001/api/model-provider
+  exec su-exec engineuser env -i PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 HOME=/home/engineuser \
+    NODE_ENV=production PORT=4215 BOT_SPEC_PATH=/app/engine/model-providers.json \
+    BOT_PROVIDER="${2-}" BOT_MODEL="${3-}" MANAGED_AGENT_TOKEN="$MANAGED_AGENT_TOKEN" \
+    OPENBOT_MODEL_GATEWAY_URL="$gateway" OPENAI_BASE_URL="$gateway/v1" ANTHROPIC_BASE_URL="$gateway/anthropic" \
+    OPENAI_API_KEY="$MODEL_GATEWAY_TOKEN" ANTHROPIC_API_KEY="$MODEL_GATEWAY_TOKEN" \
+    OPENBOT_TOOL_URL=http://127.0.0.1:3001/api/agent-tools/call AGENT_TOOL_TOKEN="$AGENT_TOOL_TOKEN" \
+    node --disable-warning=ExperimentalWarning /app/bin/openbot-engine.mjs
+  ;;
+*)
+  echo "usage: openbot-box start|stop|computer|engine PROVIDER MODEL" >&2
+  exit 2
+  ;;
+esac

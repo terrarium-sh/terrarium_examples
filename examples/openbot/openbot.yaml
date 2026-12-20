@@ -1,0 +1,77 @@
+vars:
+  # OpenBot v1.3.0, pinned by its multi-platform digest. Setup copies its files out; no container runs.
+  image: ghcr.io/copilotkit/openbot@sha256:3945ccf2c64aa9446f9dca65b37f92042cef678d593952a721a71df69fcc288d
+  # env_file reaches setup too: nothing setup runs gets the keys.
+  no_secrets: env -u OPENAI_API_KEY -u CPK_INTELLIGENCE_API_KEY -u KEY_ENCRYPTION_KEY -u OPENBOT_INSTALL_TOKEN
+
+hw:
+  cpus: 2
+  mem_mib: 4096
+  rootfs_mib: 6144
+
+volumes:
+  # The database, the Bots' files and their browser profiles. Survives `setup --rebuild`.
+  - name: data
+    guest: /var/lib/openbot
+    size_mib: 8192
+
+env_file: .env
+env:
+  # The personal edition: one person, no sign-in, one computer shared by every Bot.
+  OPENBOT_EDITION: personal
+  OPENBOT_SINGLE_USER: "true"
+  TENANT_PACKAGE_DIR: ../examples/personal
+  OPENBOT_ONE_COMPUTER_EACH: "false"
+  # Reached through a forwarded port, as a container is: only requests with OPENBOT_INSTALL_TOKEN get in.
+  OPENBOT_IN_CONTAINER: "true"
+  # Where the image keeps things, and where the processes beside the server listen.
+  APP_DIST_DIR: /app/app/dist
+  ARTIFACTS_KIT_DIR: /app/artifacts-kit
+  OPENBOT_RECORDER_DIR: /recorder
+  AGENT_COMPUTER_URL: http://127.0.0.1:4100
+  LANGGRAPH_TS_AG_UI_URL: http://127.0.0.1:4215/
+  NODE_ENV: production
+  PORT: "3001"
+
+setup:
+  network:
+    mode: allowlist
+    allow:
+      - cdn.alpinelinux.org:443 # Alpine packages
+      - ghcr.io:443 # the OpenBot image's manifests
+      - pkg-containers.githubusercontent.com:443 # and its layers
+      - pypi.org:443 # the Bots' Python packages
+      - files.pythonhosted.org:443
+  mounts:
+    - ./box:/mnt/box:ro
+  run:
+    - ${{ no_secrets }} apk add --no-cache bash ca-certificates chromium curl ffmpeg git jq nodejs postgresql19 postgresql19-contrib postgresql-pgvector python3 setpriv su-exec tar uv xvfb
+    # The fonts the image renders pages with: Latin, Arabic, Hebrew, Chinese, Japanese, Thai and emoji.
+    - ${{ no_secrets }} apk add --no-cache font-freefont font-ipa font-liberation font-noto-emoji font-noto-thai font-wqy-zenhei
+    - ${{ no_secrets }} sh /mnt/box/fetch.sh ${{ image }}
+    # The Bots' Python for documents, spreadsheets, PDFs and charts: the image's own hash-pinned list, wheels
+    # only. matplotlib has no musl arm64 wheel, so on arm64 the Bots go without charts.
+    - '[ "$(uname -m)" = x86_64 ] || sed -i "/^matplotlib==/,/[^\\]$/d" /tmp/computer-python.txt'
+    - ${{ no_secrets }} uv pip install --system --break-system-packages --no-cache --no-build --require-hashes -r /tmp/computer-python.txt && rm /tmp/computer-python.txt
+    # pwuser runs the computer and every command a Bot runs; engineuser the engine.
+    - adduser -D -s /bin/bash pwuser && adduser -D -s /sbin/nologin engineuser
+    # Xvfb runs as pwuser and can't make its socket directory itself; the image ships it too.
+    - install -d -m 1777 /tmp/.X11-unix
+    - install -D -m 0755 /mnt/box/openbot-box /usr/local/bin/openbot-box
+
+workload:
+  network:
+    # The Bots browse and search the open web. Private, LAN and host addresses stay unreachable.
+    mode: unrestricted-public
+    ports:
+      - "3001" # http://127.0.0.1:3001
+  on_start:
+    - openbot-box start
+  pre_stop:
+    - openbot-box stop
+  sudo: [openbot-box]
+  daemons:
+    - exec sudo openbot-box computer
+    - exec sudo openbot-box engine "${BOT_PROVIDER-}" "${BOT_MODEL-}"
+  workdir: /app/server
+  run: set -a && . /run/openbot/server.env && set +a && exec /app/bin/openbot server
