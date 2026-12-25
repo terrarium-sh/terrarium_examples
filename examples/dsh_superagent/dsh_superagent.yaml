@@ -21,9 +21,9 @@ setup:
   run:
     - apk add --no-cache bash ca-certificates curl git git-lfs github-cli jq nodejs npm socat
     # npm caches DNS for 5 minutes but terra honors a lookup for 60 s; keep renewing it, and retry on a refused address.
-    - (while sleep 10; do nslookup registry.npmjs.org >/dev/null; done) & for i in 1 2 3; do npm install -g @deepseek-ai/dsh@0.2.1-rc.3 pnpm@11.7.0 && s=0 && break; s=1; done; kill $!; exit $s
+    - (while sleep 10; do nslookup registry.npmjs.org >/dev/null; done) & for i in 1 2 3; do npm install -g @deepseek-ai/dsh@0.2.1-rc.5 pnpm@11.7.0 && s=0 && break; s=1; done; kill $!; exit $s
     # The upstream prototype, pinned: it has no releases and its settings migrate one way.
-    - mkdir -p /opt/dsh-superagent && cd /opt/dsh-superagent && git init -q && git fetch -q --depth 1 https://github.com/deepseek-ai/dsh-superagent-prototype 6337fc823ce20251c8de8085948165c81aaa701e && git checkout -q FETCH_HEAD
+    - mkdir -p /opt/dsh-superagent && cd /opt/dsh-superagent && git init -q && git fetch -q --depth 1 https://github.com/deepseek-ai/dsh-superagent-prototype 8c32a9dc5d72c033816c6a8110b37f40cf94fba4 && git checkout -q FETCH_HEAD
     - cd /opt/dsh-superagent; (while sleep 10; do nslookup registry.npmjs.org >/dev/null; done) & for i in 1 2 3; do pnpm install --frozen-lockfile && s=0 && break; s=1; done; kill $!; [ $s = 0 ] && pnpm build
     - chown -R terri:terri /opt/dsh-superagent
     # The agent's own GitHub CLI, signed in apart from any other gh login (docs/006-deployment.md, Accounts).

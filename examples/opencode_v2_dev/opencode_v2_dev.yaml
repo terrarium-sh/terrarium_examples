@@ -10,8 +10,8 @@ volumes:
     size_mib: 2048
 
 env:
-  # Point OpenCode's config dir at the mount, and its data, state and cache dirs at the volume.
-  XDG_CONFIG_HOME: /config
+  # Keep what OpenCode writes on the volume. Your own config is .opencode/ in the projects folder (below).
+  XDG_CONFIG_HOME: /opencode/config
   XDG_DATA_HOME: /opencode/data
   XDG_STATE_HOME: /opencode/state
   XDG_CACHE_HOME: /opencode/cache
@@ -33,10 +33,9 @@ workload:
   run: exec opencode serve --service --hostname 0.0.0.0 --port 4096
   workdir: /projects
   mounts:
-    # Every project OpenCode may open: run terra from the folder that holds them.
+    # Every project OpenCode may open: run terra from the folder that holds them. OpenCode looks for config
+    # from a project up to the root, so .opencode/ in this folder (opencode.json, agents, commands) applies to all.
     - .:/projects:rw
-    # OpenCode's config (opencode.json, agents, commands), editable on the host. Kept by `terra rm`.
-    - ./.opencode:/config/opencode:rw
   on_start:
     # Recursive: setup runs with the volume mounted, and npm's postinstall leaves root-owned dirs in it.
     - chown -R terri:terri /opencode

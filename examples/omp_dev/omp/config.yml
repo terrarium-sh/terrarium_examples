@@ -7,7 +7,7 @@ modelRoles:
   # Scouting and small side work. Half the price; as good on short read-only questions, weaker on long or writing work.
   smol: opencode-go/hy4-flash
   # Reviews, on another model family than the code's author: Claude, through the same OpenCode Go key.
-  # With a Claude subscription (`omp login anthropic`), anthropic/claude-opus-5-5:high reviews better; add plan: "@slow".
+  # With a Claude subscription (`omp login anthropic`), anthropic/claude-opus-5-6:high reviews better; add plan: "@slow".
   slow: opencode-go/claude-haiku-5-5:high
   commit: "@smol"
 

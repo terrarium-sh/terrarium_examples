@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Print a compact table from GuideLLM JSON reports."""
 import json
-import re
 import sys
 
 
@@ -22,13 +21,11 @@ def number(metrics, name, stat="mean"):
 def rows(path):
     with open(path, encoding="utf-8") as report:
         report = json.load(report)
+    context = report["config"]["spec"]["data"][0].get("prompt_tokens", path)
     for bench in report.get("benchmarks", []):
-        loader = bench.get("request_loader", {})
-        match = re.search(r"prompt_tokens=(\d+)", str(loader.get("data", "")))
-        context = int(match.group(1)) if match else path
-        strategy = bench.get("args", {}).get("strategy", {})
-        totals = bench.get("request_totals", {})
+        strategy = bench.get("config", {}).get("strategy", {})
         metrics = bench.get("metrics", {})
+        totals = metrics.get("request_totals", {})
         prompt_tokens = number(metrics, "prompt_token_count")
         requests = number(metrics, "requests_per_second")
         yield (
@@ -57,8 +54,10 @@ def first_error(path):
         errors = bench.get("requests", {}).get("errored") or []
         if not errors:
             continue
-        strategy = bench.get("args", {}).get("strategy", {})
-        message = str(errors[0].get("error") or "").splitlines()[0][:240]
+        strategy = bench.get("config", {}).get("strategy", {})
+        # The error is a repr, so its newlines are a literal backslash-n.
+        lines = str(errors[0].get("info", {}).get("error") or "").split("\\n")
+        message = " ".join(line for line in lines if not line.startswith("For more information"))[:300]
         print(f"# {path} streams={strategy.get('streams', '?')}: {message}", file=sys.stderr)
 
 

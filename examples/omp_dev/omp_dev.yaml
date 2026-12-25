@@ -2,9 +2,9 @@ vars:
   # The host folder of projects, mounted at /projects. Relative to this folder, or absolute.
   projects: ../projects
   # oh-my-pi's standalone musl build (the npm package needs Bun and glibc). Bump all three together.
-  omp_version: 19.4.9
-  omp_url: https://dl.stencil.so/builds/omp/20261208-032528-67e3ac1/omp-linux-musl-x64
-  omp_sha256: 96730d8be72c5493cedf4446288fb591f27db9cedebb6b5d09000e75b92483da
+  omp_version: 19.8.14
+  omp_url: https://dl.stencil.so/builds/omp/20261224-045838-b5d5c07/omp-linux-musl-x64
+  omp_sha256: 6f4db3744f008082cd5ca764257ce8521ae4222e7965c06137037d94a8630132
 
 hw:
   cpus: 4

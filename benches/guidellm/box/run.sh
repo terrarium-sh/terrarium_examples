@@ -4,27 +4,31 @@ set -eu
 ctx="$1"
 shift
 
-target=${OPENAI_BASE_URL%/}
-case "$target" in
-    */v1) target=${target%/v1} ;;
-esac
-session=$(cat /proc/sys/kernel/random/uuid 2>/dev/null || date +%s%N)
-export GUIDELLM_SESSION="$session"
+GUIDELLM_SESSION=$(cat /proc/sys/kernel/random/uuid 2>/dev/null || date +%s%N)
+export GUIDELLM_SESSION
 
-backend_args=$(python3 - <<'PY'
+# GuideLLM's default does not verify TLS certificates.
+backend=$(python3 - <<'PY'
 import json
 import os
 
 headers = {
-    "User-Agent": "guidellm/0.3.1",
+    "User-Agent": "guidellm/0.9.0",
     "x-opencode-session": os.environ["GUIDELLM_SESSION"],
 }
-key = os.environ.get("OPENAI_API_KEY", "")
-if key:
-    headers["Authorization"] = f"Bearer {key}"
-print(json.dumps({"headers": headers}))
+print(json.dumps({
+    "kind": "openai_http",
+    "target": os.environ["OPENAI_BASE_URL"],
+    "model": os.environ["OPENAI_MODEL"],
+    "verify": True,
+    # The check is GET /health, which many endpoints (OpenCode Go too) lack.
+    "validate_backend": False,
+    "extras": {"headers": headers},
+}))
 PY
 )
+# Through the environment: not on the command line, and masked in the report.
+[ -z "${OPENAI_API_KEY:-}" ] || export GUIDELLM__SPEC__BACKEND__API_KEY="$OPENAI_API_KEY"
 
 mkdir -p /results
 rm -f "/results/ctx-$ctx.json"
@@ -40,17 +44,18 @@ done
 IFS=$old_ifs
 [ -n "$streams" ] || streams=2,4,8
 
-echo "GuideLLM: prompt_tokens=$ctx streams=$streams requests=$GUIDELLM_REQUESTS output_tokens=$GUIDELLM_OUTPUT_TOKENS warmup=${GUIDELLM_WARMUP:-0.1}"
-exec env PYTHONPATH=/opt/bench HF_HOME=/opt/hf HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1 GUIDELLM__PREFERRED_ROUTE=chat_completions GUIDELLM__LOGGING__CONSOLE_LOG_LEVEL=CRITICAL \
-guidellm benchmark run \
-    --target "$target" \
-    --model "$OPENAI_MODEL" \
-    --backend-args "$backend_args" \
-    --processor "${GUIDELLM_PROCESSOR:-/opt/hf/gpt2}" \
-    --data "prompt_tokens=$ctx,output_tokens=$GUIDELLM_OUTPUT_TOKENS,samples=$GUIDELLM_REQUESTS" \
-    --rate-type concurrent \
-    --rate "$streams" \
-    --max-requests "$GUIDELLM_REQUESTS" \
-    --warmup-percent "${GUIDELLM_WARMUP:-0.1}" \
-    --output-path "/results/ctx-$ctx.json" \
+echo "GuideLLM: prompt_tokens=$ctx streams=$streams requests=$GUIDELLM_REQUESTS output_tokens=$GUIDELLM_OUTPUT_TOKENS"
+# The -u keeps GuideLLM from warning about this script's own settings.
+exec env -u GUIDELLM_STREAMS -u GUIDELLM_REQUESTS -u GUIDELLM_OUTPUT_TOKENS \
+    -u GUIDELLM_PROCESSOR -u GUIDELLM_PAUSE -u GUIDELLM_SESSION \
+    HF_HOME=/opt/hf HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1 \
+guidellm run \
+    --backend "$backend" \
+    --tokenizer "kind=huggingface_auto,model=${GUIDELLM_PROCESSOR:-/opt/hf/gpt2}" \
+    --data "kind=synthetic_text,prompt_tokens=$ctx,output_tokens=$GUIDELLM_OUTPUT_TOKENS" \
+    --data-loader "kind=pytorch,samples=$GUIDELLM_REQUESTS" \
+    --profile kind=concurrent \
+    --override profile.streams "$streams" \
+    --constraint "kind=max_requests,count=$GUIDELLM_REQUESTS" \
+    --output "kind=json,path=/results/ctx-$ctx.json" \
     "$@"

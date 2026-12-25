@@ -56,8 +56,6 @@ Then run `terra containers stop && terra ./containers.yaml setup`. The changed
   support that Podman's bridge network needs, so the recipe sets
   `netns = "host"`. Two containers can't listen on the same port, and
   `podman run -p` has no effect. Publish ports with `workload.network.ports` instead.
-- **No container resource limits.** No cgroup controllers are delegated inside
-  the box, so `--memory` and `--cpus` don't work. Size the box with `hw` instead.
 - **Containers run as root in the box.** The box is the security boundary, not
   the container. Terra's network allowlist covers every container.
 - **Docker Compose files aren't supported.** Run each container with

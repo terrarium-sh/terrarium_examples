@@ -66,6 +66,7 @@ const harness = await Harness.open(
 	context,
 );
 const chat = await harness.root(context, { agent: { model: MODEL, cwd: WORKSPACE } });
+await chat.configure({ model: MODEL }, context); // AGENT_MODEL also applies to an existing conversation
 
 // Print every committed entry once: the stored history on start, then each new one, including a resumed run's.
 const printed = new Set();
@@ -86,13 +87,17 @@ const print = (message) => {
 	}
 	if (message.stopReason === "error") console.log(`  [error] ${message.errorMessage}`);
 };
-(await chat.viewState(context)).subscribe((view) => {
-	for (const entry of view.entries) {
+// The whole transcript; a watch holds only the newest 50 entries by default.
+const view = await chat.watch(context, { min: 1_000_000_000 });
+const show = ({ entries }) => {
+	for (const entry of entries) {
 		if (printed.has(entry.id)) continue;
 		printed.add(entry.id);
 		for (const message of entry.model ?? []) print(message);
 	}
-});
+};
+show(view.value);
+view.start(async ({ value }) => show(value));
 harness.resume(); // continue whatever the last process left unfinished
 
 const rl = createInterface({ input: process.stdin, output: process.stdout, prompt: "> " });

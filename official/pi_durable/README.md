@@ -66,7 +66,7 @@ model gets an error result holding the output so far, and decides what to do.
 restart the box (`terra pi_durable stop`, then `terra`). No rebuild needed.
 
 - **Another model:** set `AGENT_MODEL` in `.env` (default
-  `deepseek-v4.1-flash`), e.g. `AGENT_MODEL=glm-5.3` or `AGENT_MODEL=kimi-k3`
+  `deepseek-v4.1-flash`), e.g. `AGENT_MODEL=glm-5.4` or `AGENT_MODEL=kimi-k3.1-pro`
   on OpenCode Go.
 - **Another OpenAI-compatible API** (OpenAI, OpenRouter, a vLLM or Ollama
   server, ...): set `OPENAI_BASE_URL`, `OPENAI_API_KEY` and `AGENT_MODEL` in
@@ -85,7 +85,8 @@ restart the box (`terra pi_durable stop`, then `terra`). No rebuild needed.
 | Command | What it does |
 | --- | --- |
 | `terra pi_durable exec -- sh` | Open a shell in the box, e.g. to look at `/data/work` |
-| `terra pi_durable sync :/data/work ./work` | Copy the agent's workspace to the host |
+| `terra pi_durable exec -T -- tar -cf - -C /data work > work.tar` | Save the agent's workspace to a tar on the host |
+| `terra pi_durable get /data/work/story.md .` | Copy one file to the host |
 | `terra pi_durable logs` | Show terra's log, including refused connections |
 | `terra pi_durable stop` | Stop the box; the conversation and workspace are kept |
 | `terra pi_durable rm` | Delete the box, its database and workspace |
@@ -101,5 +102,5 @@ To start a fresh conversation, delete the database:
   allowlist keeps the agent off the rest of the internet, which also means no
   `apk add` or `pip install` once setup is done. Allow the hosts it needs if
   you want that.
-- **Experimental.** pi-durable is pinned to `1.4.0` because its API changes
+- **Experimental.** pi-durable is pinned to `1.11.0` because its API changes
   without notice.

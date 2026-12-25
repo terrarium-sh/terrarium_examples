@@ -89,7 +89,7 @@ the last clone. A changed `DOCS_REPO` is followed on the next refresh.
 `app/` is mounted read-only, so nothing in the box can rewrite the bot. Edit
 it on the host and restart: `terra docs_support stop`, then `terra -d`. A
 change to `package.json` needs a new lock (`npm install --package-lock-only`
-in `app/`) and `terra setup`.
+in `app/`) and, with the box stopped, `terra setup --rebuild`.
 
 To run the tests: `cd app && npm test` (Node 24, git and ripgrep).
 

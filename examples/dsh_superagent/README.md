@@ -30,8 +30,8 @@ machine of its own instead:
 - **The panel on host loopback only**, at `http://127.0.0.1:3082`, behind
   DSH's login token.
 
-Pinned versions: dsh-superagent at upstream commit `6337fc8`, `@deepseek-ai/dsh@0.2.1-rc.3`
-and `pnpm@11.7.0`.
+Pinned versions: dsh-superagent at upstream commit `8c32a9d`, `@deepseek-ai/dsh@0.2.1-rc.5`
+and `pnpm@11.7.0`. That commit accepts no DSH 0.3 and names that pnpm.
 
 ## Set it up
 
@@ -131,7 +131,7 @@ terra dsh_superagent stop && terra -d
 
 - **Another OpenCode Go model:** replace `deepseek-v4.1-flash` both in the
   `opencode-go` models list and in `agent-default-model`, e.g. `deepseek-v4-pro`
-  or `kimi-k3`. The panel's Eval and Execution settings can also name a model
+  or `kimi-k3.1-pro`. The panel's Eval and Execution settings can also name a model
   per role.
 - **Another provider:** add its route under `llm-pi-ai` (see the
   [pi-ai adapter README](https://www.npmjs.com/package/@deepseek-ai/dsh-llm-pi-ai)),
@@ -143,13 +143,23 @@ terra dsh_superagent stop && terra -d
 | --- | --- |
 | `terra` | Attach to DSH's output, including the panel URL |
 | `terra dsh_superagent exec -- sh` | Open a shell in the box |
-| `terra dsh_superagent sync :/home/terri/.dsh/state/superagent/orchestrator.sqlite .` | Back up the database, e.g. before an upgrade |
 | `terra dsh_superagent logs` | Show terra's log, including refused connections |
 | `terra dsh_superagent stop` | Stop the box; settings, Tickets and sign-ins are kept |
 | `terra dsh_superagent rm` | Delete the box and its volume, including the database and the agent's sign-in |
 
-**Upgrade:** wait until no Ticket is mid-turn, back up the database, change the
-pinned commit in `setup.run`, then `terra dsh_superagent stop && terra setup`; the changed `setup.run` rebuilds the box.
+**Upgrade:** wait until no Ticket is mid-turn and back up the database. Recent
+writes sit in its `-wal` file, so copying the database file alone can miss them.
+This takes a complete copy from the running box (`rate` copies it in one step,
+so a busy database can't restart the copy forever):
+
+```sh
+terra dsh_superagent exec -- node -e 'const s=require("node:sqlite");s.backup(new s.DatabaseSync(process.argv[1],{readOnly:true}),"/tmp/orchestrator.sqlite",{rate:1e9})' /home/terri/.dsh/state/superagent/orchestrator.sqlite &&
+terra dsh_superagent get /tmp/orchestrator.sqlite .
+```
+
+Then change the pinned commit in `setup.run`, and the `dsh` and `pnpm` versions to
+the ones its `package.json` accepts (`engines` and `packageManager`). Run
+`terra dsh_superagent stop && terra setup`; the changed `setup.run` rebuilds the box.
 A database migrated by a newer version can't be opened by an older one.
 
 ## Know the limits

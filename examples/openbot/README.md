@@ -6,7 +6,7 @@ commands, make documents, and ask before they send, buy or delete anything.
 This box runs its personal edition (one person, no sign-in) from
 [`openbot.yaml`](./openbot.yaml), without a container engine. Setup copies the
 server, the Bots' computer and the web app out of OpenBot's published image
-(v1.3.0, pinned by digest) and runs them on the box's own Alpine. The model is
+(v1.3.4, pinned by digest) and runs them on the box's own Alpine. The model is
 DeepSeek V4.1 Flash on [OpenCode Go](https://opencode.ai) by default.
 
 ## What runs where
@@ -91,7 +91,7 @@ line names the setting to fix and the box stops.
 | --- | --- |
 | `terra openbot` | Attach to the server's log |
 | `terra openbot stop` | Stop the box; the database shuts down cleanly first |
-| `terra openbot exec --root -- sh -c 'PGPASSWORD=$(cat /var/lib/openbot/postgres/password) pg_dump -h 127.0.0.1 -U openbot openbot' > openbot.sql` | Back up the database |
+| `terra openbot exec --root -T -- sh -c 'PGPASSWORD=$(cat /var/lib/openbot/postgres/password) pg_dump -h 127.0.0.1 -U openbot openbot' > openbot.sql` | Back up the database |
 | `terra openbot rm` | Delete the box **and the data volume** |
 
 **Another model.** Any OpenAI-compatible API works: set `OPENAI_BASE_URL` and
@@ -101,7 +101,7 @@ appear in the endpoint's `/models` list.
 **A newer OpenBot.** Each release lists its image in `container-images.json`:
 
 ```sh
-version=v1.3.0   # the release you want
+version=v1.3.4   # the release you want
 curl -fsSL "https://github.com/CopilotKit/openbot/releases/download/$version/container-images.json" | jq -r .images.openbot.reference
 ```
 

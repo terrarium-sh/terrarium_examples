@@ -31,7 +31,8 @@ use and fits in a few short files you can audit:
   adapted from [superpowers](https://github.com/obra/superpowers) (MIT).
 - **A dev server you can open:** port 18080 in the box is
   `http://127.0.0.1:18080` on your machine. If another box already uses it,
-  change it in `omp_dev.yaml` and `omp/RULES.md`.
+  change it in `omp_dev.yaml` and `omp/RULES.md`. It hot-reloads on edits made
+  on your machine only if it polls for them (Vite: `server.watch.usePolling`).
 - **A pinned, checksummed omp.** Setup downloads one exact build and fails if
   its SHA-256 differs.
 - **An egress allowlist.** At run time the box reaches the model providers,
@@ -50,6 +51,7 @@ use and fits in a few short files you can audit:
 
 Put this folder next to your projects folder. The box can write to everything
 in that folder, and a box that can edit its own recipe can grant itself more.
+`terra setup` refuses the recipe if this folder is inside the projects folder.
 
 ```sh
 cp -r examples/omp_dev ~/omp_dev && cd ~/omp_dev   # mounts ../projects; change `projects` in omp_dev.yaml
@@ -77,10 +79,9 @@ token from `claude setup-token` in `.env` as `ANTHROPIC_OAUTH_TOKEN`. Then set
 - **Rules and skills:** edit `omp/RULES.md`, or add a folder with a
   `SKILL.md` under `omp/skills/`, then restart omp.
 - **Packages, network or omp's version:** edit `omp_dev.yaml`, then
-  `terra omp_dev stop` and `terra setup`. For a new omp, read the `sha256`
-  and `url` from
-  `https://build.stencil.so/api/products/omp/versions/<version>/linux-musl-x86_64`
-  (the `url` is relative: prefix `https://build.stencil.so`).
+  `terra omp_dev stop` and `terra setup`. For a new omp, read `file.sha256`
+  and `download` from
+  `https://build.stencil.so/api/products/omp/versions/<version>/linux-musl-x86_64`.
 - **More hosts:** a project that needs another registry or API gets it in
   `workload.network.allow`.
 

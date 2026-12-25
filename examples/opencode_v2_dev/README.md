@@ -11,9 +11,11 @@ The box gets 2 CPUs, 4 GiB of memory and a 4 GiB root filesystem. It can reach
 any public address, but not your host or private networks. It has:
 
 - **your projects folder at `/projects`.** OpenCode can open any project in it.
-- **OpenCode's config in `.opencode/`** in your projects folder, mounted at
-  `/config/opencode`. Edit `opencode.json`, agents and commands there from your
-  host. The folder is yours, so it outlives the box, even `terra rm`.
+- **OpenCode's config in `.opencode/`** in your projects folder. OpenCode
+  applies it to every project below. Edit `opencode.json`, agents and commands
+  there from your host, then restart the box. For shared instructions, list a
+  file under `instructions` in `opencode.json`; an `AGENTS.md` in `.opencode/`
+  isn't read. The folder is yours, so it outlives the box, even `terra rm`.
 - **an `opencode` volume at `/opencode`.** It holds sessions, sign-ins and
   state. The volume survives restarts and `setup --rebuild`. `terra rm`
   deletes it.
@@ -21,9 +23,16 @@ any public address, but not your host or private networks. It has:
   pairing link.
 
 Sessions and sign-ins are on a volume, not a host folder, so the agent cannot
-reach them through your projects folder. To copy them out, use
-`terra opencode_v2_dev sync`. The config is writable from inside the box, so
-the agent can change it. Review it before you trust it.
+reach them through your projects folder. The config is writable from inside the
+box, so the agent can change it. Review it before you trust it.
+
+To copy sessions and sign-ins out, run this while the box is up and no session
+is working. `-T` keeps the archive intact. The file holds your sign-ins, so keep
+it outside your projects folder.
+
+```sh
+terra opencode_v2_dev exec -T -- tar -C /opencode -cf - data state > ~/opencode-data.tar
+```
 
 ## Set it up
 
@@ -34,7 +43,7 @@ itself more.
 From the folder that holds your projects, for example `~/projects`:
 
 ```sh
-mkdir -p .opencode                          # OpenCode's config; terra mounts it but won't create it
+mkdir -p .opencode                          # OpenCode's config, for all your projects (optional)
 terra /path/to/opencode_v2_dev.yaml setup   # create the box, install tools and OpenCode 2
 terra opencode_v2_dev -d                    # start the OpenCode server in the background
 ```
@@ -67,9 +76,10 @@ OpenCode, pick a provider and paste its API key, or run
 `terra opencode_v2_dev exec -- opencode auth login`. The sign-in is stored on
 the `opencode` volume.
 
-To skip that, add the provider's key to the recipe, for example
-`ANTHROPIC_API_KEY`, under `env:` or in an `env_file`. Anything running in the
-box can read it. Keep it out of source control.
+To skip that, put the provider's key, for example `ANTHROPIC_API_KEY=...`, in a
+file outside your projects folder, add `env_file: ~/.config/opencode.env` to the
+recipe and run `setup` again. Setup refuses an `env_file` the box can write.
+Anything running in the box can read the key. Keep it out of source control.
 
 ## Day to day
 

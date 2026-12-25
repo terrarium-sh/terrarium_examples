@@ -2,9 +2,11 @@
 
 Example configurations for [🪴 Terrarium](https://github.com/terrarium-sh/terrarium).
 
-The recipes target terra v0.8.0-beta or later (`setup.network`/`workload.network`, `HOST:GUEST:MODE` mounts).
+The recipes target terra v0.9.0-beta or later.
 
-A box set up under 0.7.x must be re-set up from its converted recipe: `terra setup` in a project with `terra.yaml` (which refuses recipe paths), or `terra ./recipe.yaml setup` without one.
+`terra setup` shows a new or changed recipe and asks before it applies it. In a script, pass the hash you reviewed: `--trust-recipe=HASH`.
+
+A box set up under 0.8.x keeps working once you restart it, except `opencode_v2_dev`: terra 0.9 refuses its nested mounts. Take the new recipe and run its setup again; the volume is kept.
 
 - [Official examples](official/README.md) — setups we use, or have used at some point.
 - [Unofficial examples](unofficial/README.md) — setups third parties use, kept in their own repositories.

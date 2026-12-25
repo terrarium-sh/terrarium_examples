@@ -16,7 +16,7 @@ If you change the recipe, stop the box and run `terra ./codex_dev.yaml setup` ag
 
 Because the box is an isolated environment, it may not be able to use a sign-in session from your host machine. If you are not supplying an API key, sign in with **device code authentication**: start Codex in the box, choose the device-code sign-in option when prompted, then follow the instructions to open the displayed URL on a device with a browser and enter the code. Complete sign-in there; Codex can then use the resulting authentication in the box.
 
-Alternatively, provide an API key to the box through your environment or secret-injection mechanism, and make it available to Codex as `OPENAI_API_KEY`. Keep the key private and out of source control.
+Alternatively, provide an API key: put `OPENAI_API_KEY=...` in a file outside the project folder, add `env_file: ~/.config/codex.env` to the recipe and run `setup` again. On first start, choose **Sign in another way**, then the OpenAI API key; Codex finds the variable, and Enter saves it. Setup refuses an `env_file` the box can write. Keep the key private and out of source control.
 
 ## Run Codex
 

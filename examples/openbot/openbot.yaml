@@ -1,6 +1,6 @@
 vars:
-  # OpenBot v1.3.0, pinned by its multi-platform digest. Setup copies its files out; no container runs.
-  image: ghcr.io/copilotkit/openbot@sha256:3945ccf2c64aa9446f9dca65b37f92042cef678d593952a721a71df69fcc288d
+  # OpenBot v1.3.4, pinned by its multi-platform digest. Setup copies its files out; no container runs.
+  image: ghcr.io/copilotkit/openbot@sha256:d81503a7a847159a3a6b63e3ac3bdedf098d87e93dc4c62f0866806d15070094
   # env_file reaches setup too: nothing setup runs gets the keys.
   no_secrets: env -u OPENAI_API_KEY -u CPK_INTELLIGENCE_API_KEY -u KEY_ENCRYPTION_KEY -u OPENBOT_INSTALL_TOKEN
 

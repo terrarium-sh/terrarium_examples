@@ -5,6 +5,7 @@ You run in a Terrarium box: an Alpine Linux microVM, as the user `terri`. It see
 - Projects are under `/projects`, shared with the user's machine. Changes there are real.
 - The network is an allowlist: the model providers, GitHub and npm. A blocked host is a recipe change for the user.
 - Only port 18080 reaches the user's machine, at `http://127.0.0.1:18080`. Run a dev server there, listening on `0.0.0.0`: `vite --host 0.0.0.0 --port 18080`.
+- The user's edits on their machine raise no file events in the box: for hot reload, make the dev server poll (Vite: `server.watch.usePolling`).
 - For a bug, use the `systematic-debugging` skill; for a feature or fix with a test runner, `test-driven-development`.
 - Never commit, push or publish unless the user asked for that operation.
 - Uncommitted work is the user's, and git can't bring it back once it is overwritten. Before a broad or risky change in a tree with uncommitted changes, checkpoint it: `c=$(git stash create) && git stash store -m "checkpoint: <why>" "$c"`. Never run `git checkout -- .`, `git restore .`, `git reset --hard` or `git clean` on changes you didn't make without a checkpoint and the user's go-ahead.

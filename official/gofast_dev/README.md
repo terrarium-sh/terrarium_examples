@@ -51,6 +51,9 @@ See the [GoFast docs](https://docs.gofast.live/) for the rest of the commands.
 Alpine's Go is older than GoFast needs, so `GOTOOLCHAIN=auto` lets Go download
 the version a project asks for the first time you build it.
 
+Edits made on the host don't trigger hot reload in the box unless the dev
+server polls for them (Vite: `server.watch.usePolling`).
+
 The box has no Docker or PostgreSQL. If a generated project's `make` targets
 need them, run those targets on the host, or add the packages to `setup.run`.
 

@@ -4,7 +4,7 @@ set -eu
 cd /home/terri
 
 cat <<'EOF'
-GuideLLM benchmark (pip-installed 0.3.1)
+GuideLLM benchmark (GuideLLM 0.9.0)
 
   sh /opt/bench/all.sh    32k then 64k, with a cooldown
   sh /opt/bench/32k.sh    one context
@@ -15,9 +15,9 @@ Each run uses GuideLLM's concurrent profile with streams 2,4,8,
 Extra GuideLLM flags are passed through the scripts.
 
 Settings in bench.yaml: GUIDELLM_STREAMS, GUIDELLM_REQUESTS,
-GUIDELLM_OUTPUT_TOKENS, GUIDELLM_WARMUP (0.1 = 10%), GUIDELLM_PROCESSOR,
-GUIDELLM_PAUSE (cooldown seconds), OPENAI_BASE_URL, OPENAI_API_KEY,
-OPENAI_MODEL.
+GUIDELLM_OUTPUT_TOKENS, GUIDELLM_PROCESSOR,
+GUIDELLM_PAUSE (cooldown seconds), OPENAI_BASE_URL, OPENAI_MODEL.
+OPENAI_API_KEY is in .env.
 EOF
 
 printf 'endpoint: %s\nmodel: %s\n' "$OPENAI_BASE_URL" "$OPENAI_MODEL"

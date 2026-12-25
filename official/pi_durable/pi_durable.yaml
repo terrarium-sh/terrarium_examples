@@ -20,7 +20,7 @@ setup:
   run:
     - apk add --no-cache bash ca-certificates nodejs npm
     # Installed next to the mounted app, so `import "@earendil-works/pi-durable"` finds /opt/agent/node_modules.
-    - npm install --prefix /opt/agent @earendil-works/pi-durable@1.4.0 @earendil-works/pi-ai@1.4.0 @earendil-works/chord@1.4.0
+    - npm install --prefix /opt/agent @earendil-works/pi-durable@1.11.0 @earendil-works/pi-ai@1.11.0 @earendil-works/chord@1.11.0
 
 workload:
   network:
