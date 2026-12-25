@@ -42,5 +42,8 @@ jobs:
       - name: Install terra
         env:
           GH_TOKEN: ${{ github.token }} # the installer verifies the release's attestation with gh
-        run: curl -fsSL https://raw.githubusercontent.com/terrarium-sh/terrarium/main/install.sh | sudo -E sh
+        # Not under sudo: the runner's sudo drops GH_TOKEN, even with -E.
+        run: |
+          sudo chown "$(id -u)" /usr/local/bin
+          curl -fsSL https://raw.githubusercontent.com/terrarium-sh/terrarium/main/install.sh | sh
       - run: ci/smoke.sh ${{ matrix.box }}
