@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      boxes: ${{ steps.list.outputs.boxes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Every folder: a new example without a check in ci/smoke.sh fails.
+      - id: list
+        run: echo "boxes=$(printf '%s\n' official/*/ examples/*/ | jq -Rnc '[inputs | rtrimstr("/")]')" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    needs: list
+    name: ${{ matrix.box }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        box: ${{ fromJSON(needs.list.outputs.boxes) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # terra boots boxes with KVM and sandboxes its own processes in user namespaces.
+      - name: Allow KVM and user namespaces
+        run: |
+          sudo chmod 666 /dev/kvm
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Install terra
+        env:
+          GH_TOKEN: ${{ github.token }} # the installer verifies the release's attestation with gh
+        run: curl -fsSL https://raw.githubusercontent.com/terrarium-sh/terrarium/main/install.sh | sudo -E sh
+      - run: ci/smoke.sh ${{ matrix.box }}
